@@ -1,7 +1,8 @@
 import { getTargetLanguagePromptLabel, type ExtensionConfig, type TargetLanguageCode } from "./config";
 import { type PersistentTranslationCache } from "./cacheStore";
 import { type SelectionAction } from "./messageTypes";
-import { buildTranslationMessages, type TranslationPromptBlock } from "./promptBuilder";
+import { buildTranslationMessages, buildTranslationSystemPrompt, type TranslationPromptBlock } from "./promptBuilder";
+import { Converter, type ConverterFunction } from "opencc-js";
 
 export type TranslationBlockInput = TranslationPromptBlock;
 
@@ -25,6 +26,7 @@ export type TranslatorClient = {
 type CreateTranslatorClientOptions = {
   fetchImpl: typeof fetch;
   cache: PersistentTranslationCache;
+  detectLanguage?: (text: string) => Promise<chrome.i18n.LanguageDetectionResult>;
   timeoutMs?: number;
 };
 
@@ -220,8 +222,7 @@ function buildResponsesApiInput(blocks: TranslationBlockInput[], targetLanguage:
       content: [
         {
           type: "input_text",
-          text:
-            `You are a translation engine. Detect the source language automatically and translate every block to ${targetLanguageLabel}. Return a strict JSON object mapping each blockId to its translated string.`
+          text: buildTranslationSystemPrompt(targetLanguageLabel)
         }
       ]
     },
@@ -338,8 +339,7 @@ function buildGeminiTranslationBody(model: string, blocks: TranslationBlockInput
     systemInstruction: {
       parts: [
         {
-          text:
-            `You are a translation engine. Detect the source language automatically and translate every block to ${targetLanguageLabel}. Return a strict JSON object mapping each blockId to its translated string.`
+          text: buildTranslationSystemPrompt(targetLanguageLabel)
         }
       ]
     },
@@ -475,6 +475,38 @@ function buildSelectionResponsesApiInput(prompt: SelectionPrompt, imageDataUrls:
 
 export function createTranslatorClient(options: CreateTranslatorClientOptions): TranslatorClient {
   const timeoutMs = options.timeoutMs ?? 30_000;
+  let simplifiedConverter: ConverterFunction | undefined;
+  let traditionalConverter: ConverterFunction | undefined;
+
+  async function isAlreadyTargetLanguage(sourceText: string, targetLanguage: TargetLanguageCode): Promise<boolean> {
+    try {
+      const detection = await options.detectLanguage?.(sourceText);
+      if (!detection?.isReliable) {
+        return false;
+      }
+
+      const languages = detection.languages.filter((language) => language.percentage > 0);
+      if (languages.length !== 1) {
+        return false;
+      }
+
+      const language = languages[0]?.language;
+      if (language === "zh") {
+        if (targetLanguage === "zh-CN") {
+          simplifiedConverter ??= Converter({ from: "t", to: "cn" });
+          return simplifiedConverter(sourceText) === sourceText;
+        }
+        if (targetLanguage === "zh-TW") {
+          traditionalConverter ??= Converter({ from: "cn", to: "t" });
+          return traditionalConverter(sourceText) === sourceText;
+        }
+      }
+
+      return language === targetLanguage;
+    } catch {
+      return false;
+    }
+  }
 
   return {
     async translateBlocks({ config, blocks }) {
@@ -482,6 +514,11 @@ export function createTranslatorClient(options: CreateTranslatorClientOptions): 
       const uncachedBlocks: TranslationBlockInput[] = [];
 
       for (const block of blocks) {
+        if (await isAlreadyTargetLanguage(block.sourceText, config.targetLanguage)) {
+          result[block.blockId] = block.sourceText;
+          continue;
+        }
+
         const cachedTranslation = await options.cache.get(block.sourceText, config.targetLanguage);
         if (cachedTranslation) {
           result[block.blockId] = cachedTranslation;

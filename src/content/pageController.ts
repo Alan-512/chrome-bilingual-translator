@@ -10,6 +10,7 @@ import {
 import { ensureStatusPill, updateStatusPill } from "./statusPill";
 import { isExtensionContextInvalidatedError } from "./runtimeMessaging";
 import { normalizeText } from "./core/textUtils";
+import { isUnchangedTranslation } from "../shared/textNormalizer";
 
 type ObserverCoordinatorLike = {
   start(
@@ -264,7 +265,7 @@ export function createPageController(doc: Document, dependencies: PageController
       return hasRenderedTranslationBlock(candidate.blockId);
     }
 
-    if (currentState === "failed") {
+    if (currentState === "failed" || currentState === "skipped") {
       return true;
     }
 
@@ -361,6 +362,16 @@ export function createPageController(doc: Document, dependencies: PageController
           sourceText: candidate.sourceText,
           ...(batchResult.lastError ? { error: batchResult.lastError.message } : {})
         });
+        continue;
+      }
+
+      if (isUnchangedTranslation(candidate.sourceText, translationText)) {
+        removeRenderedTranslationBlock(doc, candidate.blockId);
+        translationMemory.set(getCandidateMemoryKey(candidate), translationText);
+        inFlightSignatures.delete(getCandidateMemoryKey(candidate));
+        failedBlockIds.delete(candidate.blockId);
+        setCandidateState(candidate, "skipped");
+        debugLog("block/skipped-same-text", { blockId: candidate.blockId });
         continue;
       }
 
@@ -463,6 +474,11 @@ export function createPageController(doc: Document, dependencies: PageController
           signature: getCandidateMemoryKey(candidate),
           sourceText: candidate.sourceText
         });
+        continue;
+      }
+
+      if (isUnchangedTranslation(candidate.sourceText, cachedTranslation)) {
+        setCandidateState(candidate, "skipped");
         continue;
       }
 

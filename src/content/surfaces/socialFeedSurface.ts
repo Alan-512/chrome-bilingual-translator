@@ -88,7 +88,9 @@ export function collectSocialFeedSurfaceCandidateBlock(
     return null;
   }
 
-  const sourceText = normalizeText(element.textContent);
+  const body = element.cloneNode(true) as HTMLElement;
+  body.querySelectorAll(X_ACTION_CHROME_SELECTOR).forEach((control) => control.remove());
+  const sourceText = normalizeText(body.textContent);
   if (!sourceText) {
     return null;
   }
@@ -102,7 +104,9 @@ export function collectSocialFeedSurfaceCandidateBlock(
     sourceText,
     rehydrateKey: `social-feed|x|${page.surface}|${statusId}|body|${bodyIndex}|${normalizeTextForKey(sourceText)}`,
     renderHint: {
-      anchorElement: element,
+      // A quoted post may clamp its body to five lines. Render after that body
+      // in its containing block so the translation is outside the line clamp.
+      anchorElement: element.matches(".line-clamp-5") ? element.parentElement ?? element : element,
       expansionRoot: postRoot,
       skipVirtualizedLayoutAdjustment: true,
       preserveExistingRenderedCopies: true,

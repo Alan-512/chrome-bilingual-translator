@@ -9,8 +9,9 @@
       nav, aside { padding: 24px 12px; }
       main { border-left: 1px solid #eff3f4; border-right: 1px solid #eff3f4; min-height: 100vh; }
       header { padding: 12px 16px; border-bottom: 1px solid #eff3f4; }
-      article[data-testid="tweet"] { padding: 16px; border-bottom: 1px solid #eff3f4; }
-      [data-testid="tweetText"] { margin-top: 12px; line-height: 1.45; }
+      [role="article"] { padding: 16px; border-bottom: 1px solid #eff3f4; }
+      .whitespace-pre-wrap { margin-top: 12px; line-height: 1.45; white-space: pre-wrap; }
+      .line-clamp-5 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
       .quote-card { margin-top: 14px; border: 1px solid #cfd9de; border-radius: 16px; }
       [role="group"] { display: flex; gap: 24px; margin-top: 14px; color: #536471; }
       button { border: 0; background: transparent; color: inherit; }
@@ -25,39 +26,54 @@
       </nav>
       <main>
         <header><h1>Post</h1></header>
-        <article data-testid="tweet">
-          <div data-testid="User-Name">Tibo <span>@thstotiaux</span></div>
-          <a href="/thstotiaux/status/1942073486123456789"><time datetime="2026-07-07">Jul 7</time></a>
-          <div id="primary-tweet-text" data-testid="tweetText" lang="en">
-            Closing this week. Much of the teams building ChatGPT, Codex and OpenClaw will be there.
-          </div>
-          <div class="quote-card">
-            <article data-testid="tweet">
-              <div data-testid="User-Name">OpenAI Developers <span>@OpenAIDevs</span></div>
-              <a href="/OpenAIDevs/status/1941000000000000000"><time datetime="2026-07-05">Jul 5</time></a>
-              <div data-testid="tweetText" lang="en">
-                Applications to attend OpenAI DevDay are open. Join builders from around the world.
-              </div>
-            </article>
-          </div>
-          <div role="group" aria-label="Post actions">
-            <button data-testid="reply">Reply</button>
-            <button data-testid="retweet">Repost</button>
-            <button data-testid="like">Like</button>
-            <button data-testid="share">Share</button>
-          </div>
-        </article>
-        <article data-testid="tweet">
-          <div data-testid="User-Name">Reply Author <span>@reply</span></div>
-          <a href="/reply/status/1943000000000000000"><time datetime="2026-07-07">Jul 7</time></a>
-          <div data-testid="tweetText" lang="en">
-            Hope the sessions include practical examples for small independent developers.
-          </div>
-          <div role="group" aria-label="Reply actions">
-            <button data-testid="reply">Reply</button>
-            <button data-testid="like">Like</button>
-          </div>
-        </article>
+        <div role="article">
+          <article role="none">
+            <a href="/author/status/123"><time>Just now</time></a>
+            <div id="chinese-tweet-text" dir="auto" class="whitespace-pre-wrap letterforms-chirp wrap-anywhere"><span>这是一条已经使用简体中文书写的帖子。市场走势随着新闻和经济数据发生变化，我们正在关注后续发展。</span></div>
+          </article>
+        </div>
+        <div role="article">
+          <article role="none">
+            <div data-testid="User-Name">Tibo <span>@thstotiaux</span></div>
+            <a href="/thstotiaux/status/1942073486123456789"><time datetime="2026-07-07">Jul 7</time></a>
+            <div id="primary-tweet-text" dir="auto" class="whitespace-pre-wrap letterforms-chirp wrap-anywhere">
+              <span>Closing this week. Much of the teams building ChatGPT, Codex and OpenClaw will be there.</span><button>Show more</button>
+            </div>
+            <div class="quote-card embedded-tweet" role="link">
+              <article>
+                <div data-testid="User-Name">OpenAI Developers <span>@OpenAIDevs</span></div>
+                <a href="/OpenAIDevs/status/1941000000000000000"><time datetime="2026-07-05">Jul 5</time></a>
+                <div id="quote-content">
+                  <div id="quoted-tweet-text" dir="auto" class="line-clamp-5 whitespace-pre-wrap letterforms-chirp wrap-anywhere"><span>Applications to attend OpenAI DevDay are open. Join builders from around the world.
+The conference will explore practical approaches to building products with artificial intelligence.
+Developers can meet fellow builders and learn about their projects.
+Sessions will include demonstrations and technical discussions.
+There will be opportunities to ask questions and share feedback.
+We look forward to seeing everyone at the event.</span></div>
+                </div>
+              </article>
+            </div>
+            <div role="group" aria-label="Post actions">
+              <button data-testid="reply">Reply</button>
+              <button data-testid="retweet">Repost</button>
+              <button data-testid="like">Like</button>
+              <button data-testid="share">Share</button>
+            </div>
+          </article>
+        </div>
+        <div role="article">
+          <article role="none">
+            <div data-testid="User-Name">Reply Author <span>@reply</span></div>
+            <a href="/reply/status/1943000000000000000"><time datetime="2026-07-07">Jul 7</time></a>
+            <div id="reply-tweet-text" dir="auto" lang="en" class="whitespace-pre-wrap letterforms-chirp wrap-anywhere">
+              Hope the sessions include practical examples for small independent developers.
+            </div>
+            <div role="group" aria-label="Reply actions">
+              <button data-testid="reply">Reply</button>
+              <button data-testid="like">Like</button>
+            </div>
+          </article>
+        </div>
       </main>
       <aside>
         <h2>Relevant people</h2>

@@ -80,6 +80,37 @@ describe("pageController", () => {
     await controller.deactivate();
   });
 
+  it("skips unchanged translations, reuses that decision on rebuilt nodes, and translates changed content", async () => {
+    document.body.innerHTML = `<main><p id="source">已经是中文。 无需翻译。</p><p id="foreign">Translate this paragraph.</p></main>`;
+    const requestTranslations = vi.fn(async (blocks: Array<{ blockId: string; sourceText: string }>) =>
+      Object.fromEntries(blocks.map((block) => [block.blockId, block.sourceText.startsWith("已经")
+        ? "已经是中文。\n无需翻译。"
+        : `ZH:${block.sourceText}`]))
+    );
+    const reportPageState = vi.fn(async () => {});
+    const controller = createPageController(document, {
+      requestTranslations,
+      reportPageState,
+      createObserverCoordinator: createNoopObserverCoordinator
+    });
+
+    await controller.activate();
+    expect(document.querySelectorAll("[data-bilingual-translator-owned='true']")).toHaveLength(1);
+    expect(document.querySelector("#source + [data-bilingual-translator-owned='true']")).toBeNull();
+    expect(reportPageState).toHaveBeenLastCalledWith({ enabled: true, translatedBlockCount: 1, pendingRequestCount: 0 });
+
+    document.querySelector("#source")!.outerHTML = `<p id="source">已经是中文。 无需翻译。</p>`;
+    await controller.rescan();
+    expect(requestTranslations).toHaveBeenCalledTimes(1);
+    expect(document.querySelector("#source + [data-bilingual-translator-owned='true']")).toBeNull();
+
+    document.querySelector("#source")!.textContent = "A new English paragraph.";
+    await controller.rescan();
+    expect(requestTranslations).toHaveBeenCalledTimes(2);
+    expect(document.querySelector("#source + [data-bilingual-translator-owned='true']")?.textContent).toBe("ZH:A new English paragraph.");
+    await controller.deactivate();
+  });
+
   it("translates newly visible blocks lazily through the observer callback", async () => {
     let visibleSettledCallback: ((elements: HTMLElement[]) => void) | undefined;
     const requestTranslations = vi.fn(async (blocks) =>

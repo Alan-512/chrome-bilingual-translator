@@ -1,3 +1,5 @@
+import { X_POST_ROOT_SELECTOR, X_TWEET_TEXT_SELECTOR } from "./siteProfiles/xProfile";
+
 export type PageClassification = {
   site: "reddit" | "github" | "openrouter" | "producthunt" | "google-search" | "x" | "generic";
   surface: "listing" | "detail" | "repo-home" | "repo-subpage" | "product-home" | "generic";
@@ -49,7 +51,7 @@ function looksLikeXDocument(doc: Document): boolean {
     return false;
   }
 
-  return doc.querySelector("article[data-testid='tweet'] [data-testid='tweetText'][lang], [role='article'] [data-testid='tweetText'][lang]") !== null;
+  return doc.querySelector(`:is(${X_POST_ROOT_SELECTOR}) :is(${X_TWEET_TEXT_SELECTOR})`) !== null;
 }
 
 export function classifyPage(doc: Document): PageClassification {

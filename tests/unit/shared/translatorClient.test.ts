@@ -6,6 +6,52 @@ import { PersistentTranslationCache } from "../../../src/shared/cacheStore";
 import { createTranslatorClient } from "../../../src/shared/translatorClient";
 
 describe("translator client", () => {
+  it("skips reliable same-language blocks before cache lookup and translates other languages or uncertain text", async () => {
+    const sameLanguageText = "这是一段已经使用简体中文书写的内容。";
+    const traditionalText = "這是一段需要轉換為簡體中文的內容。";
+    const uncertainText = "你好";
+    const cache = new PersistentTranslationCache(createMemoryStorageArea());
+    await cache.setMany([{ sourceText: sameLanguageText, translation: "旧缓存中改写过的中文。" }], "zh-CN");
+    const detectLanguage = vi.fn(async (text: string) => ({
+      isReliable: text !== uncertainText,
+      languages: [{ language: "zh", percentage: 98 }, { language: "lb", percentage: 0 }]
+    }));
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body));
+      expect(body.messages[0].content).toContain("return the exact original sourceText unchanged");
+      expect(JSON.parse(body.messages[1].content).blocks).toEqual([
+        { blockId: "traditional", sourceText: traditionalText },
+        { blockId: "uncertain", sourceText: uncertainText }
+      ]);
+      return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({
+        traditional: "这是一段需要转换为简体中文的内容。",
+        uncertain: uncertainText
+      }) } }] }), { status: 200 });
+    });
+    const client = createTranslatorClient({ fetchImpl: fetchMock, cache, detectLanguage });
+    const config = { ...DEFAULT_EXTENSION_CONFIG, apiBaseUrl: "https://api.example.com/v1/chat/completions" };
+
+    await expect(client.translateBlocks({ config, blocks: [{ blockId: "same", sourceText: sameLanguageText }] }))
+      .resolves.toEqual({ same: sameLanguageText });
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    await expect(client.translateBlocks({ config, blocks: [
+      { blockId: "same", sourceText: sameLanguageText },
+      { blockId: "traditional", sourceText: traditionalText },
+      { blockId: "uncertain", sourceText: uncertainText }
+    ] })).resolves.toEqual({
+      same: sameLanguageText,
+      traditional: "这是一段需要转换为简体中文的内容。",
+      uncertain: uncertainText
+    });
+    expect(fetchMock).toHaveBeenCalledOnce();
+
+    await expect(client.translateBlocks({ config: { ...config, targetLanguage: "zh-TW" }, blocks: [
+      { blockId: "traditional", sourceText: traditionalText }
+    ] })).resolves.toEqual({ traditional: traditionalText });
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
   it("returns provider translations when cache persistence fails", async () => {
     const fetchMock = vi.fn(async () =>
       new Response(

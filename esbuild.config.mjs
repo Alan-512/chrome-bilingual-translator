@@ -55,6 +55,8 @@ async function emitReleaseBundle() {
   await cp(path.join(projectRoot, "dist/options.js"), path.join(releaseDistDir, "options.js"));
   await cp(path.join(projectRoot, "dist/options.css"), path.join(releaseDistDir, "options.css"));
   await cp(path.join(projectRoot, "dist/options.html"), path.join(releaseDistDir, "options.html"));
+  await cp(path.join(projectRoot, "node_modules/opencc-js/LICENSE"), path.join(releaseDir, "opencc-js-LICENSE.txt"));
+  await cp(path.join(projectRoot, "node_modules/opencc-js/THIRD_PARTY_LICENSES.md"), path.join(releaseDir, "opencc-js-THIRD_PARTY_LICENSES.md"));
 
   await cp(path.join(projectRoot, "assets/icon-16.png"), path.join(releaseAssetsDir, "icon-16.png"));
   await cp(path.join(projectRoot, "assets/icon-32.png"), path.join(releaseAssetsDir, "icon-32.png"));

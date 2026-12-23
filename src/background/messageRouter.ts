@@ -8,6 +8,7 @@ import { type ApiTestMessage, type RuntimeMessage, type TranslationRequestMessag
 import { type TranslatorClient } from "../shared/translatorClient";
 import { type ApiOriginPermissionRequester } from "./permissionManager";
 import { type SessionStorageTabSessionStore } from "./tabSessionStore";
+import { isUnchangedTranslation } from "../shared/textNormalizer";
 
 type BackgroundMessageRouterDependencies = {
   loadConfig: () => Promise<ExtensionConfig>;
@@ -57,15 +58,20 @@ async function handleTranslationRequest(
     blocks: message.blocks
   });
 
+  const translatedBlockCount = message.blocks.filter((block) => {
+    const translation = translations[block.blockId];
+    return translation && !isUnchangedTranslation(block.sourceText, translation);
+  }).length;
+
   await dependencies.debugLog?.("translation/request:succeeded", {
     tabId: message.tabId,
-    translatedBlockCount: Object.keys(translations).length
+    translatedBlockCount
   });
 
   const previousSession = await dependencies.tabSessionStore.get(message.tabId);
   await dependencies.tabSessionStore.set(message.tabId, {
     enabled: true,
-    translatedBlockCount: previousSession.translatedBlockCount + Object.keys(translations).length,
+    translatedBlockCount: previousSession.translatedBlockCount + translatedBlockCount,
     pendingRequestCount: 0
   });
 

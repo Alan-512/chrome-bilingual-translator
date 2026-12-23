@@ -28,6 +28,7 @@ const sessionStorageArea = createChromeStorageArea(chrome.storage.session ?? chr
 const tabSessionStore = new SessionStorageTabSessionStore(sessionStorageArea);
 const translator = createTranslatorClient({
   fetchImpl: (...args) => fetch(...args),
+  detectLanguage: (text) => chrome.i18n.detectLanguage(text),
   cache: new PersistentTranslationCache(localStorageArea)
 });
 

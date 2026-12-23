@@ -272,6 +272,44 @@ describe("collectCandidateBlocks", () => {
     expect(blocks.every((block) => block.renderHint?.renderAsSourceInline)).toBe(true);
   });
 
+  it("collects X's current post text, including translated text without a lang attribute and clamped quotes", () => {
+    document.body.innerHTML = `
+      <main>
+        <div role="article">
+          <article role="none">
+            <div dir="auto" class="text-body font-semibold">Author name</div>
+            <a href="/author/status/123"><time>1h</time></a>
+            <div dir="auto" class="whitespace-pre-wrap letterforms-chirp wrap-anywhere">
+              <span>Post body with a <a href="https://example.com">link</a>.</span><button>Show more</button>
+            </div>
+            <div role="link" class="embedded-tweet">
+              <article>
+                <div id="quote-content">
+                  <div dir="auto" class="line-clamp-5 whitespace-pre-wrap letterforms-chirp wrap-anywhere" lang="en">
+                    <span>Quoted post body.</span>
+                  </div>
+                </div>
+              </article>
+            </div>
+            <button><div dir="auto" class="whitespace-pre-wrap letterforms-chirp wrap-anywhere">Action text</div></button>
+          </article>
+        </div>
+        <div dir="auto" class="whitespace-pre-wrap letterforms-chirp wrap-anywhere">Text outside a post</div>
+      </main>
+    `;
+
+    const blocks = collectCandidateBlocks(document);
+
+    expect(blocks.map((block) => block.sourceText)).toEqual([
+      "Post body with a link.",
+      "Quoted post body."
+    ]);
+    expect(blocks[0]?.renderHint?.anchorElement).toBe(blocks[0]?.element);
+    expect(blocks[1]?.renderHint?.anchorElement).toBe(document.querySelector("#quote-content"));
+    expect(blocks[0]?.rehydrateKey).toContain("|123|body|0|");
+    expect(blocks[1]?.rehydrateKey).toContain("|123|body|1|");
+  });
+
   it("keeps Reddit listing title separate while grouping semantic body children into one body block", () => {
     window.history.replaceState({}, "", "/r/vibecoding/");
     document.body.innerHTML = `

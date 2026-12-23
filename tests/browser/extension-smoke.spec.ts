@@ -400,11 +400,20 @@ test("translates X-style tweet bodies and quoted posts without touching page chr
 
     await injectAndActivate(background, tab.id);
 
-    await expect(page.locator("[data-testid='tweetText'][data-bilingual-translator-inline='true']")).toHaveCount(3);
-    await expect(page.locator("[data-testid='tweetText'][data-bilingual-translator-inline='true']").first()).toHaveAttribute(
+    await expect(page.locator("[data-bilingual-translator-inline='true']")).toHaveCount(3);
+    await expect(page.locator("#primary-tweet-text")).toHaveAttribute(
       "data-bilingual-translator-inline-text",
-      /中文翻译/
+      "中文翻译：Closing this week. Much of the teams building ChatGPT, Codex and OpenClaw will be there."
     );
+    await expect(page.locator("#quote-content")).toHaveAttribute("data-bilingual-translator-inline-text", /中文翻译/);
+    await expect(page.locator("#quoted-tweet-text")).not.toHaveAttribute("data-bilingual-translator-inline", "true");
+    expect(await page.locator("#quote-content").evaluate((element) => {
+      const source = element.querySelector<HTMLElement>("#quoted-tweet-text")!;
+      return source.scrollHeight > source.clientHeight && element.clientHeight > source.clientHeight;
+    })).toBe(true);
+    await expect(page.locator("#reply-tweet-text")).toHaveAttribute("data-bilingual-translator-inline-text", /中文翻译/);
+    await expect(page.locator("#chinese-tweet-text")).not.toHaveAttribute("data-bilingual-translator-inline", "true");
+    expect(JSON.stringify(mockServer.requests)).not.toContain("这是一条已经使用简体中文书写的帖子");
     await expect(page.locator("header [data-bilingual-translator-owned='true']")).toHaveCount(0);
     await expect(page.locator("nav [data-bilingual-translator-owned='true']")).toHaveCount(0);
     await expect(page.locator("aside [data-bilingual-translator-owned='true']")).toHaveCount(0);
